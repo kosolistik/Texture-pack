@@ -6,7 +6,7 @@ import packageJson from '../package.json';
 
 const $ = (s) => document.querySelector(s);
 const DB_NAME = 'dendy-classic-library';
-const DB_VERSION = 1;
+const DB_VERSION = 1; // Keep existing local ROMs and saves when the catalog is updated.
 let db;
 let emulator = null;
 let frameHandle = 0;
