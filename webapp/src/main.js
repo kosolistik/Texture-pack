@@ -1,4 +1,5 @@
 import { NES, Controller } from 'jsnes';
+import { unzipSync } from 'fflate';
 import { registerSW } from 'virtual:pwa-register';
 import './style.css';
 import packageJson from '../package.json';
@@ -30,11 +31,11 @@ app.innerHTML = `
       <div class="hero-copy"><span class="eyebrow">КЛАССИКА ЖИВЁТ</span><h1>Вернись<br>в <em>8-битную</em><br>эпоху.</h1><p>Твои любимые приключения — в одном месте.</p></div>
       <div class="hero-cartridge"><div class="cart-label">DENDY<br><b>CLASSIC</b><i>★</i></div></div>
     </section>
-    <section class="section-head"><div><span class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Мои игры</h2></div><button class="primary small" id="importBtn">＋ Добавить игру</button><input id="romInput" type="file" accept=".nes,application/octet-stream" hidden></section>
+    <section class="section-head"><div><span class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Мои игры</h2></div><button class="primary small" id="importBtn">＋ Добавить игру</button><input id="romInput" type="file" accept=".nes,.zip,application/octet-stream" hidden></section>
     <div id="library" class="library"><div class="empty-state"><div class="pixel-icon">?</div><strong>Пока пусто</strong><p>Добавь свой файл игры .nes с телефона — он останется в твоей коллекции.</p><button class="primary" id="emptyImport">Выбрать игру</button></div></div>
     <section class="catalog-section">
       <div class="section-head catalog-heading"><div><span class="eyebrow">ИГРЫ ОТ НЕЗАВИСИМЫХ АВТОРОВ</span><h2>Каталог игр</h2></div><span id="catalogCount" class="catalog-count"></span></div>
-      <p class="catalog-note">Бесплатные homebrew-игры для NES. Нажми «Скачать ROM» — откроется официальная страница автора. Выбери бесплатную загрузку (если предлагается поддержка — можно указать 0). После загрузки .nes открой «Добавить игру» и выбери файл из папки Downloads.</p>
+      <p class="catalog-note">Бесплатные homebrew-игры для NES. Нажми «Страница загрузки» и скачай ROM с сайта автора. Можно выбрать .nes или ZIP-архив с игрой. Затем нажми «Добавить игру» и выбери скачанный файл из папки Downloads.</p>
       <div class="catalog-filters"><input id="catalogSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск игр"><select id="catalogGenre" aria-label="Жанр"><option value="all">Все жанры</option><option value="Платформер">Платформеры</option><option value="Файтинг">Файтинги</option><option value="Приключение">Приключения</option><option value="Головоломка">Головоломки</option></select><button id="catalogFavorites" class="outline" aria-pressed="false">☆ Избранное</button></div>
       <div id="catalog" class="catalog-grid"></div>
     </section>
@@ -103,8 +104,9 @@ const catalogGames = [
   { id: 'bobl', name: 'Böbl', genre: 'Платформер', players: '1 игрок', description: 'Физический платформер-метроидвания: управляй пузырьком, исследуй уровни и спасай утят.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/bobl/purchase', color: 'blue', source: 'Бесплатно · можно поддержать автора' },
   { id: 'spacegulls', name: 'Spacegulls', genre: 'Платформер', players: '1–2 игрока', description: 'Космическое приключение с птицами, прыжками и полётами. Полная ROM-версия.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/spacegulls/purchase', color: 'violet', source: 'Бесплатно · можно поддержать автора' },
   { id: 'super-tilt-bro', name: 'Super Tilt Bro.', genre: 'Файтинг', players: '1–2 игрока', description: 'Файтинг-платформер в духе Smash Bros. с несколькими бойцами и режимами.', author: 'Sylvain Gadrat', url: 'https://supertiltbro.wontfix.it/', color: 'red', source: 'ROM бесплатный · WTFPL' },
-  { id: 'nova-squirrel', name: 'Nova the Squirrel', genre: 'Приключение', players: '1 игрок', description: 'Большой платформер: пять миров, боссы, копирование способностей врагов и головоломки.', author: 'NovaSquirrel', url: 'https://novasquirrel.itch.io/nova-the-squirrel', color: 'green', source: 'Бесплатная ROM · страница автора' },
-  { id: 'from-below', name: 'FROM BELOW', genre: 'Головоломка', players: '1 игрок', description: 'Тетрис-подобная головоломка: отражай атаку Кракена, очищай линии и защищай крепость.', author: 'Matt Hughson', url: 'https://mhughson.itch.io/from-below', color: 'blue', source: 'ROM бесплатный · версия 1.0' }
+  { id: 'from-below', name: 'FROM BELOW', genre: 'Головоломка', players: '1 игрок', description: 'Тетрис-подобная головоломка: отражай атаку Кракена, очищай линии и защищай крепость.', author: 'Matt Hughson', url: 'https://mhughson.itch.io/from-below', color: 'blue', source: 'ROM бесплатный · версия 1.0' },
+  { id: 'super-bat-puncher', name: 'Super Bat Puncher Demo', genre: 'Платформер', players: '1–2 игрока', description: 'Исследуй пещеры далёкой планеты и сражайся с космическими летучими мышами.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/sbpdemo/purchase', color: 'violet', source: 'Бесплатно · ZIP с ROM внутри' },
+  { id: 'light-from-within', name: 'Light From Within', genre: 'Приключение', players: '1 игрок', description: 'Фэнтезийное приключение о девочке Элле, исследующей таинственный мир.', author: 'Atarath', url: 'https://atarath.itch.io/light-from-within/purchase', color: 'green', source: 'Бесплатная демоверсия · ZIP' }
 ];
 let catalogShowFavorites = false;
 function getCatalogFavorites() {
@@ -152,12 +154,24 @@ $('#importBtn').onclick = () => $('#romInput').click();
 $('#emptyImport').onclick = () => $('#romInput').click();
 $('#romInput').onchange = async (event) => {
   const file = event.target.files?.[0]; if (!file) return;
-  if (!/\.nes$/i.test(file.name)) { toast('Пока поддерживаются файлы .nes'); event.target.value = ''; return; }
+  if (!/\.(nes|zip)$/i.test(file.name)) { toast('Поддерживаются файлы .nes и .zip с ROM внутри'); event.target.value = ''; return; }
   if (file.size < 16 || file.size > 64 * 1024 * 1024) { toast('Размер файла не похож на корректную NES-игру'); event.target.value = ''; return; }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...bytes.slice(0, 4)) !== 'NES\x1a') { toast('Файл не прошёл проверку формата iNES'); event.target.value = ''; return; }
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  let gameName = file.name.replace(/\.(nes|zip)$/i, '');
+  if (/\.zip$/i.test(file.name) || bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    try {
+      const entries = unzipSync(bytes);
+      const romEntry = Object.entries(entries).find(([name]) => /\.nes$/i.test(name));
+      if (!romEntry) throw new Error('В архиве не найден файл .nes');
+      bytes = romEntry[1];
+      gameName = romEntry[0].split('/').pop().replace(/\.nes$/i, '') || gameName;
+    } catch (error) {
+      toast(error?.message || 'Не удалось распаковать ZIP'); event.target.value = ''; return;
+    }
+  }
+  if (bytes.length < 16 || bytes.length > 64 * 1024 * 1024 || String.fromCharCode(...bytes.slice(0, 4)) !== 'NES\x1a') { toast('В файле не найден корректный NES ROM (iNES)'); event.target.value = ''; return; }
   const id = crypto.randomUUID();
-  await requestResult(store('roms', 'readwrite').put({ id, name: file.name.replace(/\.nes$/i, ''), size: file.size, data: bytes, added: Date.now() }));
+  await requestResult(store('roms', 'readwrite').put({ id, name: gameName, size: bytes.length, data: bytes, added: Date.now() }));
   event.target.value = ''; await listRoms(); toast('Игра добавлена в твою коллекцию');
 };
 
