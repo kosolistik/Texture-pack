@@ -11,8 +11,8 @@ let frameHandle = 0;
 let lastFrame = 0;
 let imageData = null;
 let currentRomId = null;
-let currentRomName = '';
 let updateSW;
+let updateAvailable = false;
 
 const app = $('#app');
 app.innerHTML = `
@@ -26,7 +26,7 @@ app.innerHTML = `
       <div class="hero-copy"><span class="eyebrow">КЛАССИКА ЖИВЁТ</span><h1>Вернись<br>в <em>8-битную</em><br>эпоху.</h1><p>Твои любимые приключения — в одном месте.</p></div>
       <div class="hero-cartridge"><div class="cart-label">DENDY<br><b>CLASSIC</b><i>★</i></div></div>
     </section>
-    <section class="section-head"><div><span class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Мои игры</h2></div><button class="primary small" id="importBtn">＋ Добавить игру</button><input id="romInput" type="file" accept=".nes,.zip,application/octet-stream" hidden></section>
+    <section class="section-head"><div><span class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Мои игры</h2></div><button class="primary small" id="importBtn">＋ Добавить игру</button><input id="romInput" type="file" accept=".nes,application/octet-stream" hidden></section>
     <div id="library" class="library"><div class="empty-state"><div class="pixel-icon">?</div><strong>Пока пусто</strong><p>Добавь свой файл игры .nes с телефона — он останется в твоей коллекции.</p><button class="primary" id="emptyImport">Выбрать игру</button></div></div>
     <section class="feature-row">
       <article class="feature-card"><span class="feature-icon">◈</span><div><b>Твои игры</b><small>Файлы хранятся на устройстве</small></div></article>
@@ -103,7 +103,7 @@ $('#romInput').onchange = async (event) => {
 async function playGame(id) {
   const game = await requestResult(store('roms').get(id)); if (!game) return;
   stopEmulator();
-  currentRomId = id; currentRomName = game.name;
+  currentRomId = id;
   $('#playingTitle').textContent = game.name.toUpperCase();
   $('#screenHint').classList.add('hidden');
   $('#player').classList.remove('hidden'); $('main').classList.add('hidden'); $('.topbar').classList.add('hidden');
@@ -137,7 +137,7 @@ async function playGame(id) {
   }
 }
 function stopEmulator() { if (frameHandle) cancelAnimationFrame(frameHandle); frameHandle = 0; emulator = null; }
-function returnLibrary() { stopEmulator(); $('#player').classList.add('hidden'); $('main').classList.remove('hidden'); $('.topbar').classList.remove('hidden'); }
+function returnLibrary() { stopEmulator(); $('#player').classList.add('hidden'); $('#screenHint').classList.remove('hidden'); $('main').classList.remove('hidden'); $('.topbar').classList.remove('hidden'); }
 $('#backBtn').onclick = returnLibrary;
 $('#pauseBtn').onclick = () => {
   if (!emulator) return;
@@ -162,7 +162,7 @@ const keyMap = {
   a: Controller.BUTTON_A, b: Controller.BUTTON_B, start: Controller.BUTTON_START, select: Controller.BUTTON_SELECT
 };
 document.querySelectorAll('[data-key]').forEach(button => {
-  const key = button.dataset.key, code = keyMap[key];
+  const code = keyMap[button.dataset.key];
   const down = (event) => { event.preventDefault(); button.classList.add('pressed'); if (emulator && code !== undefined) emulator.buttonDown(1, code); };
   const up = (event) => { event.preventDefault(); button.classList.remove('pressed'); if (emulator && code !== undefined) emulator.buttonUp(1, code); };
   button.addEventListener('pointerdown', down);
@@ -171,13 +171,13 @@ document.querySelectorAll('[data-key]').forEach(button => {
 });
 
 $('#checkUpdate').onclick = async () => {
+  if (updateAvailable) { updateSW(true); return; }
   if (!('serviceWorker' in navigator)) { toast('Обновления недоступны в этом браузере'); return; }
   $('#updateStatus').textContent = 'Проверяем новую версию…';
   try {
     const registration = await navigator.serviceWorker.getRegistration();
     if (registration) await registration.update();
-    if (updateSW) { $('#updateStatus').textContent = 'Доступно обновление'; toast('Нажми ещё раз, чтобы установить обновление'); }
-    else { $('#updateStatus').textContent = 'У тебя последняя версия'; toast('Обновлений пока нет'); }
+    if (!updateAvailable) { $('#updateStatus').textContent = 'У тебя последняя версия'; toast('Обновлений пока нет'); }
   } catch { $('#updateStatus').textContent = 'Не удалось проверить обновления'; }
 };
 
@@ -189,13 +189,15 @@ window.addEventListener('appinstalled', () => toast('DENDY CLASSIC устано�
 updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    updateSW = () => updateSW(true);
-    $('#updateStatus').textContent = 'Доступна новая версия — нажми «Проверить»';
+    updateAvailable = true;
+    $('#updateStatus').textContent = 'Доступна новая версия';
     $('#checkUpdate').textContent = 'Обновить';
-    $('#checkUpdate').onclick = () => updateSW(true);
   },
   onOfflineReady() { toast('Приложение готово к работе офлайн'); }
 });
 
-db = await openDB();
-await listRoms();
+async function initialize() {
+  db = await openDB();
+  await listRoms();
+}
+initialize().catch(error => toast('Не удалось открыть библиотеку: ' + (error?.message || 'ошибка хранилища')));
