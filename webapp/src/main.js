@@ -389,6 +389,6 @@ updateSW = registerSW({
 async function initialize() {
   db = await openDB();
   await listRoms();
-  renderCatalog();
+  await renderCatalog();
 }
 initialize().catch(error => toast('Не удалось открыть библиотеку: ' + (error?.message || 'ошибка хранилища')));
