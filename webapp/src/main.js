@@ -34,8 +34,8 @@ app.innerHTML = `
     <div id="library" class="library"><div class="empty-state"><div class="pixel-icon">?</div><strong>Пока пусто</strong><p>Добавь свой файл игры .nes с телефона — он останется в твоей коллекции.</p><button class="primary" id="emptyImport">Выбрать игру</button></div></div>
     <section class="catalog-section">
       <div class="section-head catalog-heading"><div><span class="eyebrow">ИГРЫ ОТ НЕЗАВИСИМЫХ АВТОРОВ</span><h2>Каталог игр</h2></div><span id="catalogCount" class="catalog-count"></span></div>
-      <p class="catalog-note">Бесплатные homebrew-игры для NES. Нажми «Скачать ROM» — откроется официальная страница автора. После загрузки файла .nes вернись сюда и нажми «Добавить игру».</p>
-      <div class="catalog-filters"><input id="catalogSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск игр"><select id="catalogGenre" aria-label="Жанр"><option value="all">Все жанры</option><option value="Платформер">Платформеры</option><option value="Файтинг">Файтинги</option><option value="Приключение">Приключения</option></select><button id="catalogFavorites" class="outline" aria-pressed="false">☆ Избранное</button></div>
+      <p class="catalog-note">Бесплатные homebrew-игры для NES. Нажми «Скачать ROM» — откроется официальная страница автора. Выбери бесплатную загрузку (если предлагается поддержка — можно указать 0). После загрузки .nes открой «Добавить игру» и выбери файл из папки Downloads.</p>
+      <div class="catalog-filters"><input id="catalogSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск игр"><select id="catalogGenre" aria-label="Жанр"><option value="all">Все жанры</option><option value="Платформер">Платформеры</option><option value="Файтинг">Файтинги</option><option value="Приключение">Приключения</option><option value="Головоломка">Головоломки</option></select><button id="catalogFavorites" class="outline" aria-pressed="false">☆ Избранное</button></div>
       <div id="catalog" class="catalog-grid"></div>
     </section>
     <section class="feature-row">
@@ -100,10 +100,11 @@ function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&'
 
 
 const catalogGames = [
-  { id: 'bobl', name: 'Böbl', genre: 'Платформер', players: '1 игрок', description: 'Физический платформер-метроидвания: управляй пузырьком, исследуй уровни и спасай утят.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/bobl/purchase', color: 'blue', source: 'itch.io · ROM включён' },
-  { id: 'spacegulls', name: 'Spacegulls', genre: 'Платформер', players: '1–2 игрока', description: 'Космическое приключение с птицами, прыжками и полётами. Полная ROM-версия.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/spacegulls/purchase', color: 'violet', source: 'itch.io · ROM включён' },
-  { id: 'super-tilt-bro', name: 'Super Tilt Bro.', genre: 'Файтинг', players: '1–2 игрока', description: 'Файтинг-платформер в духе Smash Bros. с несколькими бойцами и режимами.', author: 'sgadrat', url: 'https://sgadrat.itch.io/super-tilt-bro/purchase', color: 'red', source: 'itch.io · ROM включён' },
-  { id: 'nova-squirrel', name: 'Nova the Squirrel', genre: 'Приключение', players: '1 игрок', description: 'Большой платформер: пять миров, боссы, копирование способностей врагов и головоломки.', author: 'NovaSquirrel', url: 'https://novasquirrel.itch.io/nova-the-squirrel/purchase', color: 'green', source: 'itch.io · ROM включён' }
+  { id: 'bobl', name: 'Böbl', genre: 'Платформер', players: '1 игрок', description: 'Физический платформер-метроидвания: управляй пузырьком, исследуй уровни и спасай утят.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/bobl/purchase', color: 'blue', source: 'Бесплатно · можно поддержать автора' },
+  { id: 'spacegulls', name: 'Spacegulls', genre: 'Платформер', players: '1–2 игрока', description: 'Космическое приключение с птицами, прыжками и полётами. Полная ROM-версия.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/spacegulls/purchase', color: 'violet', source: 'Бесплатно · можно поддержать автора' },
+  { id: 'super-tilt-bro', name: 'Super Tilt Bro.', genre: 'Файтинг', players: '1–2 игрока', description: 'Файтинг-платформер в духе Smash Bros. с несколькими бойцами и режимами.', author: 'Sylvain Gadrat', url: 'https://supertiltbro.wontfix.it/', color: 'red', source: 'ROM бесплатный · WTFPL' },
+  { id: 'nova-squirrel', name: 'Nova the Squirrel', genre: 'Приключение', players: '1 игрок', description: 'Большой платформер: пять миров, боссы, копирование способностей врагов и головоломки.', author: 'NovaSquirrel', url: 'https://novasquirrel.itch.io/nova-the-squirrel', color: 'green', source: 'Бесплатная ROM · страница автора' },
+  { id: 'from-below', name: 'FROM BELOW', genre: 'Головоломка', players: '1 игрок', description: 'Тетрис-подобная головоломка: отражай атаку Кракена, очищай линии и защищай крепость.', author: 'Matt Hughson', url: 'https://mhughson.itch.io/from-below', color: 'blue', source: 'ROM бесплатный · версия 1.0' }
 ];
 let catalogShowFavorites = false;
 function getCatalogFavorites() {
@@ -126,12 +127,12 @@ function renderCatalog() {
     return '<article class="catalog-card">' +
       '<div class="catalog-art ' + game.color + '"><span class="catalog-pixel">8</span><b>' + escapeHtml(game.name) + '</b><small>NES HOMEBREW</small><span class="catalog-art-star">★</span></div>' +
       '<div class="catalog-info"><div class="catalog-meta"><span>' + escapeHtml(game.genre) + '</span><span>' + escapeHtml(game.players) + '</span></div><strong>' + escapeHtml(game.name) + '</strong><p>' + escapeHtml(game.description) + '</p><small class="catalog-author">Автор: ' + escapeHtml(game.author) + '</small>' +
-      '<div class="catalog-actions"><button class="primary catalog-download" data-game="' + game.id + '">↓ Скачать ROM</button><button class="catalog-fav" data-fav="' + game.id + '" aria-label="В избранное">' + (favorite ? '★' : '☆') + '</button></div>' +
-      '<small class="catalog-source">' + escapeHtml(game.source) + ' · бесплатно / поддержка автора по желанию</small></div></article>';
+      '<div class="catalog-actions"><button class="primary catalog-download" data-game="' + game.id + '">↓ Страница загрузки</button><button class="catalog-fav" data-fav="' + game.id + '" aria-label="В избранное">' + (favorite ? '★' : '☆') + '</button></div>' +
+      '<small class="catalog-source">' + escapeHtml(game.source) + '</small></div></article>';
   }).join('') : '<div class="empty-state catalog-empty"><strong>Ничего не найдено</strong><p>Попробуй другой запрос или отключи фильтр избранного.</p></div>';
   $('#catalog').querySelectorAll('[data-game]').forEach(button => button.onclick = () => {
     const game = catalogGames.find(item => item.id === button.dataset.game);
-    if (game) window.open(game.url, '_blank', 'noopener');
+    if (game) { window.open(game.url, '_blank', 'noopener'); toast('На странице автора выбери бесплатную загрузку ROM. Затем добавь .nes из папки Downloads.'); }
   });
   $('#catalog').querySelectorAll('[data-fav]').forEach(button => button.onclick = () => {
     const id = button.dataset.fav;
