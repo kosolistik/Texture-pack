@@ -45,3 +45,37 @@
 .catalog-fav{width:36px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff08;color:#ffd166;font-size:18px}
 .catalog-empty{grid-column:1/-1}
 @media(max-width:420px){.catalog-grid{grid-template-columns:1fr}.catalog-art{height:112px}.catalog-info p{min-height:0}.catalog-filters{grid-template-columns:1fr auto}}
+
+/* In-app game store: illustrated cover cards and one-tap install */
+.catalog-note{padding:12px 14px;border:1px solid #ffffff14;border-radius:13px;background:#ffffff06;color:#c1cada}
+.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.catalog-card{border-radius:17px;background:linear-gradient(180deg,#242c40,#1a2030);box-shadow:0 10px 24px #0003}
+.catalog-cover{height:clamp(112px,31vw,170px);position:relative;overflow:hidden;background:linear-gradient(135deg,#334b69,#1c2335)}
+.catalog-cover img{width:100%;height:100%;display:block;object-fit:cover}
+.catalog-cover:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#101521c9);pointer-events:none}
+.cover-fallback{background:radial-gradient(circle at 50% 35%,#e7b45b,#6b3848 60%,#1d2639)}
+.cover-fallback-title{display:none;position:absolute;inset:0;align-items:center;justify-content:center;padding:16px;text-align:center;font-size:19px;font-weight:1000;color:#fff;text-shadow:0 3px 12px #000}
+.cover-fallback .cover-fallback-title{display:flex}
+.cover-system{position:absolute;z-index:1;left:10px;bottom:9px;color:#fff;font-size:8px;font-weight:900;letter-spacing:2px;text-shadow:0 2px 6px #000}
+.catalog-info{padding:12px}
+.catalog-info>strong{font-size:15px;letter-spacing:-.3px}
+.catalog-info p{min-height:82px;font-size:10px;line-height:1.55}
+.catalog-license{margin-top:7px;color:#ffd166;font-size:8px;font-weight:800;line-height:1.4}
+.catalog-actions{align-items:stretch}
+.catalog-actions .primary{min-width:0}
+.catalog-play,.catalog-install{flex:1}
+.catalog-remove{border:1px solid #ff817766;border-radius:10px;background:#7d303022;color:#ff9991;padding:8px 10px;font-size:9px;font-weight:800}
+.catalog-fav{flex:none}
+.installed-note{display:block;color:#8da996;font-size:8px;line-height:1.45;min-height:23px}
+.catalog-empty{grid-column:1/-1}
+@media(max-width:420px){
+  .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .catalog-cover{height:116px}
+  .catalog-info{padding:9px}
+  .catalog-info>strong{font-size:12px}
+  .catalog-info p{font-size:9px;min-height:98px}
+  .catalog-actions{gap:4px}
+  .catalog-actions .primary{padding:9px 5px;font-size:9px}
+  .catalog-remove{padding:7px 5px;font-size:8px}
+  .catalog-fav{width:31px}
+}
