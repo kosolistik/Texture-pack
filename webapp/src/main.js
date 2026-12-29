@@ -199,7 +199,7 @@ document.querySelectorAll('[data-key]').forEach(button => {
   button.addEventListener('pointerup', finishDrag, true);
   button.addEventListener('pointercancel', finishDrag, true);
 });
-function returnLibrary() { stopEmulator(); $('#player').classList.add('hidden'); $('#screenHint').classList.remove('hidden'); $('main').classList.remove('hidden'); $('.topbar').classList.remove('hidden'); }
+function returnLibrary() { if (controlEditorOpen) setControlEditor(false); stopEmulator(); $('#player').classList.add('hidden'); $('#screenHint').classList.remove('hidden'); $('main').classList.remove('hidden'); $('.topbar').classList.remove('hidden'); }
 $('#backBtn').onclick = returnLibrary;
 $('#pauseBtn').onclick = () => {
   if (!emulator) return;
