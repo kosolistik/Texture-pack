@@ -1,2 +1,3 @@
 DENDY CLASSIC Cloudflare Pages deployment trigger.
 Version: 0.2.0
+Path filtering disabled so Git pushes always build.
