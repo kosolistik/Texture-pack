@@ -1,7 +1,7 @@
 {
   "name": "dendy-classic-pwa",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -10,7 +10,8 @@
     "test": "node --test"
   },
   "dependencies": {
-    "jsnes": "^3.1.0"
+    "jsnes": "^3.1.0",
+    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "vite": "^6.4.1",
