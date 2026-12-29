@@ -20,7 +20,7 @@ test('catalog has illustrated legal homebrew entries with in-app install and rem
   assert.match(source, /catalog-cover/);
   assert.match(source, /installCatalogGame/);
   assert.match(source, /removeCatalogGame/);
-  assert.match(source, /catalog\.license/);
+  assert.match(source, /game\.license/);
   assert.match(source, /fetch\(game\.romUrl/);
   assert.doesNotMatch(source, /window\.open\(game\.url/);
 });
