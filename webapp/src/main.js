@@ -1,6 +1,7 @@
 import { NES, Controller } from 'jsnes';
 import { registerSW } from 'virtual:pwa-register';
 import './style.css';
+import packageJson from '../package.json';
 
 const $ = (s) => document.querySelector(s);
 const DB_NAME = 'dendy-classic-library';
@@ -35,7 +36,7 @@ app.innerHTML = `
       <article class="feature-card"><span class="feature-icon">◈</span><div><b>Твои игры</b><small>Файлы хранятся на устройстве</small></div></article>
       <article class="feature-card"><span class="feature-icon">⌁</span><div><b>Работает офлайн</b><small>После первой загрузки</small></div></article>
     </section>
-    <section class="update-card"><div class="update-orb">↻</div><div class="update-copy"><b>Обновление приложения</b><small id="updateStatus">Версия 0.1.0 · Проверяй новые возможности</small></div><button class="outline" id="checkUpdate">Проверить</button></section>
+    <section class="update-card"><div class="update-orb">↻</div><div class="update-copy"><b>Обновление приложения</b><small id="updateStatus">Версия ${packageJson.version} · Проверяй новые возможности</small></div><button class="outline" id="checkUpdate">Проверить</button></section>
     <footer>НЕОФИЦИАЛЬНЫЙ НЕЗАВИСИМЫЙ ПРОЕКТ · НЕ СВЯЗАН С NINTENDO</footer>
   </main>
   <section id="player" class="player hidden">
