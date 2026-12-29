@@ -1,0 +1,2 @@
+DENDY CLASSIC Cloudflare Pages deployment trigger.
+Version: 0.2.0
