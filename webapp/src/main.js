@@ -13,6 +13,9 @@ let imageData = null;
 let currentRomId = null;
 let updateSW;
 let updateAvailable = false;
+let controlEditorOpen = false;
+let controlLayout = null;
+let dragState = null;
 
 const app = $('#app');
 app.innerHTML = `
@@ -38,7 +41,7 @@ app.innerHTML = `
   <section id="player" class="player hidden">
     <div class="player-top"><button id="backBtn" class="back-button">← БИБЛИОТЕКА</button><span id="playingTitle">ИГРА</span><button id="pauseBtn" class="outline">Пауза</button></div>
     <div class="screen-frame"><div class="screen-glow"><canvas id="screen" width="256" height="240"></canvas><div id="screenHint">ВЫБЕРИ ИГРУ</div></div></div>
-    <div class="game-tools"><button id="saveBtn" class="outline">Сохранить</button><button id="loadSaveBtn" class="outline">Загрузить</button><button id="resetBtn" class="outline">Сброс</button><button id="fullBtn" class="outline">⛶</button></div>
+    <div class="game-tools"><button id="saveBtn" class="outline">Сохранить</button><button id="loadSaveBtn" class="outline">Загрузить</button><button id="resetBtn" class="outline">Сброс</button><button id="fullBtn" class="outline">⛶</button><button id="editControlsBtn" class="outline">Настроить</button></div>
     <div class="touch-area">
       <div class="dpad">
         <button data-key="up" class="up">▲</button><button data-key="left" class="left">◀</button><button data-key="right" class="right">▶</button><button data-key="down" class="down">▼</button><span class="dpad-center"></span>
@@ -46,6 +49,7 @@ app.innerHTML = `
       <div class="action-pad"><button data-key="select" class="small-key">SELECT</button><button data-key="start" class="small-key">START</button><button data-key="b" class="action b">B</button><button data-key="a" class="action a">A</button></div>
     </div>
     <div class="control-caption">СЕНСОРНОЕ УПРАВЛЕНИЕ · УДЕРЖИВАЙ КНОПКИ ДЛЯ ДВИЖЕНИЯ</div>
+    <section id="controlEditor" class="control-editor hidden"><div class="editor-heading"><b>Настройка управления</b><button id="closeEditor" class="outline">Готово</button></div><p>Перетаскивай кнопки прямо на экране. Настройки сохраняются отдельно для каждой игры.</p><div class="editor-presets"><button data-layout="classic" class="outline">Классическая</button><button data-layout="compact" class="outline">Компактная</button><button data-layout="custom" class="outline">Своя</button></div><label>Размер <input id="controlScale" type="range" min="70" max="140" value="100"></label><label>Прозрачность <input id="controlOpacity" type="range" min="35" max="100" value="100"></label><button id="resetControls" class="outline">Сбросить расположение</button></section>
   </section>
   <div id="toast" class="toast" role="status"></div>
 `;
@@ -104,6 +108,7 @@ async function playGame(id) {
   const game = await requestResult(store('roms').get(id)); if (!game) return;
   stopEmulator();
   currentRomId = id;
+  loadControlLayout();
   $('#playingTitle').textContent = game.name.toUpperCase();
   $('#screenHint').classList.add('hidden');
   $('#player').classList.remove('hidden'); $('main').classList.add('hidden'); $('.topbar').classList.add('hidden');
@@ -137,6 +142,62 @@ async function playGame(id) {
   }
 }
 function stopEmulator() { if (frameHandle) cancelAnimationFrame(frameHandle); frameHandle = 0; emulator = null; }
+
+function defaultControlLayout() { return { scale: 100, opacity: 100, positions: {} }; }
+function controlStorageKey() { return 'dendy-controls-' + (currentRomId || 'default'); }
+function loadControlLayout() {
+  try { controlLayout = { ...defaultControlLayout(), ...(JSON.parse(localStorage.getItem(controlStorageKey()) || '{}')) }; }
+  catch { controlLayout = defaultControlLayout(); }
+  applyControlLayout();
+}
+function saveControlLayout() { if (controlLayout) localStorage.setItem(controlStorageKey(), JSON.stringify(controlLayout)); }
+function applyControlLayout() {
+  if (!controlLayout) return;
+  document.querySelectorAll('[data-key]').forEach(button => {
+    const pos = controlLayout.positions?.[button.dataset.key] || { x: 0, y: 0 };
+    button.style.setProperty('--move-x', pos.x + 'px');
+    button.style.setProperty('--move-y', pos.y + 'px');
+    button.style.setProperty('--control-scale', String(controlLayout.scale / 100));
+    button.style.setProperty('--control-opacity', String(controlLayout.opacity / 100));
+  });
+  $('#controlScale').value = controlLayout.scale;
+  $('#controlOpacity').value = controlLayout.opacity;
+}
+function setControlEditor(open) {
+  controlEditorOpen = open;
+  $('#controlEditor').classList.toggle('hidden', !open);
+  $('#player').classList.toggle('editing-controls', open);
+  $('#editControlsBtn').textContent = open ? 'Закрыть настройку' : 'Настроить';
+  if (!open) saveControlLayout();
+}
+$('#editControlsBtn').onclick = () => setControlEditor(!controlEditorOpen);
+$('#closeEditor').onclick = () => setControlEditor(false);
+$('#controlScale').oninput = event => { controlLayout.scale = Number(event.target.value); applyControlLayout(); saveControlLayout(); };
+$('#controlOpacity').oninput = event => { controlLayout.opacity = Number(event.target.value); applyControlLayout(); saveControlLayout(); };
+$('#resetControls').onclick = () => { controlLayout = defaultControlLayout(); applyControlLayout(); saveControlLayout(); toast('Расположение кнопок сброшено'); };
+document.querySelectorAll('[data-layout]').forEach(button => button.onclick = () => {
+  controlLayout = defaultControlLayout();
+  if (button.dataset.layout === 'compact') controlLayout.scale = 82;
+  if (button.dataset.layout === 'custom') controlLayout.scale = 110;
+  applyControlLayout(); saveControlLayout(); toast('Раскладка применена');
+});
+document.querySelectorAll('[data-key]').forEach(button => {
+  button.addEventListener('pointerdown', event => {
+    if (!controlEditorOpen) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    button.setPointerCapture(event.pointerId);
+    const pos = controlLayout.positions[button.dataset.key] || { x: 0, y: 0 };
+    dragState = { key: button.dataset.key, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, baseX: pos.x, baseY: pos.y };
+  }, true);
+  button.addEventListener('pointermove', event => {
+    if (!controlEditorOpen || !dragState || dragState.pointerId !== event.pointerId) return;
+    const pos = { x: Math.round(dragState.baseX + event.clientX - dragState.startX), y: Math.round(dragState.baseY + event.clientY - dragState.startY) };
+    controlLayout.positions[dragState.key] = pos; applyControlLayout();
+  }, true);
+  const finishDrag = event => { if (dragState?.pointerId === event.pointerId) { dragState = null; saveControlLayout(); } };
+  button.addEventListener('pointerup', finishDrag, true);
+  button.addEventListener('pointercancel', finishDrag, true);
+});
 function returnLibrary() { stopEmulator(); $('#player').classList.add('hidden'); $('#screenHint').classList.remove('hidden'); $('main').classList.remove('hidden'); $('.topbar').classList.remove('hidden'); }
 $('#backBtn').onclick = returnLibrary;
 $('#pauseBtn').onclick = () => {
