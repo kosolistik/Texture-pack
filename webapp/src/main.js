@@ -35,7 +35,7 @@ app.innerHTML = `
     <div id="library" class="library"><div class="empty-state"><div class="pixel-icon">?</div><strong>Пока пусто</strong><p>Добавь свой файл игры .nes с телефона — он останется в твоей коллекции.</p><button class="primary" id="emptyImport">Выбрать игру</button></div></div>
     <section class="catalog-section">
       <div class="section-head catalog-heading"><div><span class="eyebrow">ИГРЫ ОТ НЕЗАВИСИМЫХ АВТОРОВ</span><h2>Каталог игр</h2></div><span id="catalogCount" class="catalog-count"></span></div>
-      <p class="catalog-note">Бесплатные homebrew-игры для NES. Нажми «Страница загрузки» и скачай ROM с сайта автора. Можно выбрать .nes или ZIP-архив с игрой. Затем нажми «Добавить игру» и выбери скачанный файл из папки Downloads.</p>
+      <p class="catalog-note">Выбирай игру по обложке и описанию. Нажми «Установить» — ROM загрузится прямо в приложение и появится в твоей библиотеке. Установленные игры можно запускать или удалять здесь же.</p>
       <div class="catalog-filters"><input id="catalogSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск игр"><select id="catalogGenre" aria-label="Жанр"><option value="all">Все жанры</option><option value="Платформер">Платформеры</option><option value="Файтинг">Файтинги</option><option value="Приключение">Приключения</option><option value="Головоломка">Головоломки</option></select><button id="catalogFavorites" class="outline" aria-pressed="false">☆ Избранное</button></div>
       <div id="catalog" class="catalog-grid"></div>
     </section>
@@ -94,48 +94,106 @@ async function listRoms() {
   library.innerHTML = games.map(game => `<article class="game-card"><div class="game-cover"><span>8</span><b>BIT</b><i>★</i></div><div class="game-info"><strong>${escapeHtml(game.name)}</strong><small>${formatSize(game.size)} · NES</small><div class="game-actions"><button class="primary play-game" data-id="${game.id}">Играть</button><button class="delete-game" data-id="${game.id}" aria-label="Удалить игру">×</button></div></div></article>`).join('');
   library.querySelectorAll('.play-game').forEach(button => button.onclick = () => playGame(button.dataset.id));
   library.querySelectorAll('.delete-game').forEach(button => button.onclick = async () => {
-    await requestResult(store('roms', 'readwrite').delete(button.dataset.id)); await listRoms(); toast('Игра удалена из коллекции');
+    await requestResult(store('roms', 'readwrite').delete(button.dataset.id)); await listRoms(); await renderCatalog(); toast('Игра удалена из коллекции');
   });
 }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 
 const catalogGames = [
-  { id: 'bobl', name: 'Böbl', genre: 'Платформер', players: '1 игрок', description: 'Физический платформер-метроидвания: управляй пузырьком, исследуй уровни и спасай утят.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/bobl/purchase', color: 'blue', source: 'Бесплатно · можно поддержать автора' },
-  { id: 'spacegulls', name: 'Spacegulls', genre: 'Платформер', players: '1–2 игрока', description: 'Космическое приключение с птицами, прыжками и полётами. Полная ROM-версия.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/spacegulls/purchase', color: 'violet', source: 'Бесплатно · можно поддержать автора' },
-  { id: 'super-tilt-bro', name: 'Super Tilt Bro.', genre: 'Файтинг', players: '1–2 игрока', description: 'Файтинг-платформер в духе Smash Bros. с несколькими бойцами и режимами.', author: 'Sylvain Gadrat', url: 'https://supertiltbro.wontfix.it/', color: 'red', source: 'ROM бесплатный · WTFPL' },
-  { id: 'from-below', name: 'FROM BELOW', genre: 'Головоломка', players: '1 игрок', description: 'Тетрис-подобная головоломка: отражай атаку Кракена, очищай линии и защищай крепость.', author: 'Matt Hughson', url: 'https://mhughson.itch.io/from-below', color: 'blue', source: 'ROM бесплатный · версия 1.0' },
-  { id: 'super-bat-puncher', name: 'Super Bat Puncher Demo', genre: 'Платформер', players: '1–2 игрока', description: 'Исследуй пещеры далёкой планеты и сражайся с космическими летучими мышами.', author: 'Morphcat Games', url: 'https://morphcatgames.itch.io/sbpdemo/purchase', color: 'violet', source: 'Бесплатно · ZIP с ROM внутри' },
-  { id: 'light-from-within', name: 'Light From Within', genre: 'Приключение', players: '1 игрок', description: 'Фэнтезийное приключение о девочке Элле, исследующей таинственный мир.', author: 'Atarath', url: 'https://atarath.itch.io/light-from-within/purchase', color: 'green', source: 'Бесплатная демоверсия · ZIP' }
+  {
+    id: 'lawn-mower', name: 'Lawn Mower', genre: 'Аркада', players: '1 игрок',
+    description: 'Садись на газонокосилку и приведи в порядок десять участков. Следи за бензином, собирай канистры и объезжай камни с цветами.',
+    author: 'Shiru · 2011', license: 'Public Domain', sizeLabel: '24 КБ',
+    image: 'https://raw.githubusercontent.com/linkingtechnologies/libre-arcade/main/lawn-mower/cover.webp',
+    romUrl: 'https://raw.githubusercontent.com/OpenEmu/OpenEmu-Update/master/Homebrew/NES/Lawn%20Mower/Lawn_Mower.nes',
+    credit: 'Игра и исходный код выпущены автором в общественное достояние.'
+  },
+  {
+    id: 'concentration-room', name: 'Concentration Room', genre: 'Головоломка', players: '1–2 игрока',
+    description: 'Классическая игра на память: открывай карточки, находи одинаковые символы и проходи сюжетный режим или играй вдвоём.',
+    author: 'Damian Yerrick · 2010', license: 'GPL-3.0 + исключение автора', sizeLabel: '24 КБ',
+    image: 'https://raw.githubusercontent.com/retrobrews/nes-games/master/croom.png',
+    romUrl: 'https://raw.githubusercontent.com/retrobrews/nes-games/master/croom.nes',
+    credit: 'Точная опубликованная ROM-версия; автор разрешает распространять точные копии iNES/UNIF.'
+  }
 ];
 let catalogShowFavorites = false;
 function getCatalogFavorites() {
   try { return JSON.parse(localStorage.getItem('dendy-catalog-favorites') || '[]'); } catch { return []; }
 }
-function renderCatalog() {
+async function getInstalledCatalogIds() {
+  const games = await requestResult(store('roms').getAll());
+  return new Set(games.filter(game => game.catalogId).map(game => game.catalogId));
+}
+async function removeCatalogGame(id) {
+  await requestResult(store('roms', 'readwrite').delete(id));
+  await requestResult(store('saves', 'readwrite').delete(id));
+  await listRoms();
+  await renderCatalog();
+  toast('Игра удалена с устройства');
+}
+async function installCatalogGame(id, button) {
+  const game = catalogGames.find(item => item.id === id);
+  if (!game) return;
+  button.disabled = true;
+  button.textContent = 'Загрузка…';
+  try {
+    const response = await fetch(game.romUrl, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Источник временно недоступен (' + response.status + ')');
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length < 16 || bytes.length > 64 * 1024 * 1024 ||
+        String.fromCharCode(...bytes.slice(0, 4)) !== 'NES\\x1a') {
+      throw new Error('Источник вернул файл, который не является корректным NES ROM');
+    }
+    const mapper = (bytes[6] >> 4) | (bytes[7] & 0xf0);
+    if (mapper !== 0) throw new Error('Эта игра использует mapper ' + mapper + ', который пока не поддерживается эмулятором');
+    await requestResult(store('roms', 'readwrite').put({
+      id: game.id, catalogId: game.id, name: game.name, size: bytes.length,
+      data: bytes, added: Date.now(), author: game.author, license: game.license
+    }));
+    await listRoms();
+    await renderCatalog();
+    toast(game.name + ' установлена — можно играть!');
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = '↓ Установить';
+    toast(error?.message || 'Не удалось загрузить игру');
+  }
+}
+async function renderCatalog() {
   const query = ($('#catalogSearch')?.value || '').trim().toLowerCase();
   const genre = $('#catalogGenre')?.value || 'all';
   const favorites = getCatalogFavorites();
+  const installed = await getInstalledCatalogIds();
   const items = catalogGames.filter(game =>
     (!query || (game.name + ' ' + game.description + ' ' + game.author).toLowerCase().includes(query)) &&
     (genre === 'all' || game.genre === genre) &&
     (!catalogShowFavorites || favorites.includes(game.id))
   );
-  $('#catalogCount').textContent = items.length + ' / ' + catalogGames.length;
+  $('#catalogCount').textContent = items.length + ' игры';
   $('#catalogFavorites').setAttribute('aria-pressed', String(catalogShowFavorites));
   $('#catalogFavorites').textContent = catalogShowFavorites ? '★ Избранное' : '☆ Избранное';
   $('#catalog').innerHTML = items.length ? items.map(game => {
     const favorite = favorites.includes(game.id);
+    const isInstalled = installed.has(game.id);
+    const action = isInstalled
+      ? '<button class="primary catalog-play" data-play="' + game.id + '">▶ Играть</button><button class="catalog-remove" data-remove="' + game.id + '" title="Удалить игру">Удалить</button>'
+      : '<button class="primary catalog-install" data-install="' + game.id + '">↓ Установить</button>';
     return '<article class="catalog-card">' +
-      '<div class="catalog-art ' + game.color + '"><span class="catalog-pixel">8</span><b>' + escapeHtml(game.name) + '</b><small>NES HOMEBREW</small><span class="catalog-art-star">★</span></div>' +
-      '<div class="catalog-info"><div class="catalog-meta"><span>' + escapeHtml(game.genre) + '</span><span>' + escapeHtml(game.players) + '</span></div><strong>' + escapeHtml(game.name) + '</strong><p>' + escapeHtml(game.description) + '</p><small class="catalog-author">Автор: ' + escapeHtml(game.author) + '</small>' +
-      '<div class="catalog-actions"><button class="primary catalog-download" data-game="' + game.id + '">↓ Страница загрузки</button><button class="catalog-fav" data-fav="' + game.id + '" aria-label="В избранное">' + (favorite ? '★' : '☆') + '</button></div>' +
-      '<small class="catalog-source">' + escapeHtml(game.source) + '</small></div></article>';
+      '<div class="catalog-cover"><img src="' + game.image + '" alt="Обложка игры ' + escapeHtml(game.name) + '" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'cover-fallback\')"><span class="cover-fallback-title">' + escapeHtml(game.name) + '</span><span class="cover-system">DENDY · NES</span></div>' +
+      '<div class="catalog-info"><div class="catalog-meta"><span>' + escapeHtml(game.genre) + '</span><span>' + escapeHtml(game.players) + '</span></div>' +
+      '<strong>' + escapeHtml(game.name) + '</strong><p>' + escapeHtml(game.description) + '</p>' +
+      '<small class="catalog-author">Автор: ' + escapeHtml(game.author) + '</small>' +
+      '<div class="catalog-license">' + escapeHtml(game.license) + ' · ' + escapeHtml(game.sizeLabel) + '</div>' +
+      '<div class="catalog-actions">' + action + '<button class="catalog-fav" data-fav="' + game.id + '" aria-label="В избранное">' + (favorite ? '★' : '☆') + '</button></div>' +
+      (isInstalled ? '<small class="installed-note">✓ Установлена на устройстве</small>' : '<small class="installed-note">' + escapeHtml(game.credit) + '</small>') +
+      '</div></article>';
   }).join('') : '<div class="empty-state catalog-empty"><strong>Ничего не найдено</strong><p>Попробуй другой запрос или отключи фильтр избранного.</p></div>';
-  $('#catalog').querySelectorAll('[data-game]').forEach(button => button.onclick = () => {
-    const game = catalogGames.find(item => item.id === button.dataset.game);
-    if (game) { window.open(game.url, '_blank', 'noopener'); toast('На странице автора выбери бесплатную загрузку ROM. Затем добавь .nes из папки Downloads.'); }
-  });
+  $('#catalog').querySelectorAll('[data-install]').forEach(button => button.onclick = () => installCatalogGame(button.dataset.install, button));
+  $('#catalog').querySelectorAll('[data-play]').forEach(button => button.onclick = () => playGame(button.dataset.play));
+  $('#catalog').querySelectorAll('[data-remove]').forEach(button => button.onclick = () => removeCatalogGame(button.dataset.remove));
   $('#catalog').querySelectorAll('[data-fav]').forEach(button => button.onclick = () => {
     const id = button.dataset.fav;
     const next = getCatalogFavorites();
@@ -145,8 +203,8 @@ function renderCatalog() {
     renderCatalog();
   });
 }
-$('#catalogSearch').addEventListener('input', renderCatalog);
-$('#catalogGenre').addEventListener('change', renderCatalog);
+$('#catalogSearch').addEventListener('input', () => renderCatalog());
+$('#catalogGenre').addEventListener('change', () => renderCatalog());
 $('#catalogFavorites').onclick = () => { catalogShowFavorites = !catalogShowFavorites; renderCatalog(); };
 
 
