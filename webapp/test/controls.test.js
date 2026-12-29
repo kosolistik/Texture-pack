@@ -19,6 +19,8 @@ test('catalog includes verified homebrew entries and official download pages', (
   assert.match(source, /id: 'spacegulls'/);
   assert.match(source, /id: 'super-tilt-bro'/);
   assert.match(source, /id: 'from-below'/);
+  assert.match(source, /id: 'super-bat-puncher'/);
+  assert.match(source, /id: 'light-from-within'/);
   assert.match(source, /mhughson\.itch\.io\/from-below/);
   assert.match(source, /supertiltbro\.wontfix\.it/);
   assert.match(source, /dendy-catalog-favorites/);
@@ -26,4 +28,10 @@ test('catalog includes verified homebrew entries and official download pages', (
 test('ROM import validates iNES header before storing a game', () => {
   assert.match(source, /NES\\x1a/);
   assert.match(source, /store\('roms', 'readwrite'\)\.put/);
+});
+
+test('ROM importer accepts ZIP archives and extracts a NES file', () => {
+  assert.match(source, /unzipSync/);
+  assert.match(source, /romEntry/);
+  assert.match(source, /accept=".nes,.zip/);
 });
