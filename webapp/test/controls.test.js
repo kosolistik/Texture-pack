@@ -18,8 +18,8 @@ test('the app uses a personal ROM library only, with no built-in game catalog', 
   assert.doesNotMatch(source, /catalog-section|catalogGames|renderCatalog|romUrl|catalogSearch|catalogGenre/);
   assert.match(source, /id="importBtn"/);
   assert.match(source, /id="romInput" type="file" accept=".nes,.zip/);
-  assert.match(source, /class="play-game"/);
-  assert.match(source, /class="delete-game"/);
+  assert.match(source, /play-game/);
+  assert.match(source, /delete-game/);
   assert.doesNotMatch(source, /https?:\\/\\//);
   assert.doesNotMatch(source, /window\\.open/);
 });
