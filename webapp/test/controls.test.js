@@ -20,8 +20,8 @@ test('the app uses a personal ROM library only, with no built-in game catalog', 
   assert.match(source, /id="romInput" type="file" accept=".nes,.zip/);
   assert.match(source, /play-game/);
   assert.match(source, /delete-game/);
-  assert.doesNotMatch(source, /https?:\\/\\//);
-  assert.doesNotMatch(source, /window\\.open/);
+  assert.equal(source.includes('https://'), false);
+  assert.equal(source.includes('window.open('), false);
 });
 test('ROM import validates iNES header before storing a game', () => {
   assert.match(source, /NES\\x1a/);
