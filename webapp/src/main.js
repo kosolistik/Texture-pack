@@ -6,7 +6,7 @@ import packageJson from '../package.json';
 
 const $ = (s) => document.querySelector(s);
 const DB_NAME = 'dendy-classic-library';
-const DB_VERSION = 1; // Keep existing local ROMs and saves when the catalog is updated.
+const DB_VERSION = 1; // Preserve local ROMs and saves across app updates.
 let db;
 let emulator = null;
 let frameHandle = 0;
@@ -33,12 +33,6 @@ app.innerHTML = `
     </section>
     <section class="section-head"><div><span class="eyebrow">ТВОЯ КОЛЛЕКЦИЯ</span><h2>Мои игры</h2></div><button class="primary small" id="importBtn">＋ Добавить игру</button><input id="romInput" type="file" accept=".nes,.zip,application/octet-stream" hidden></section>
     <div id="library" class="library"><div class="empty-state"><div class="pixel-icon">?</div><strong>Пока пусто</strong><p>Добавь свой файл игры .nes с телефона — он останется в твоей коллекции.</p><button class="primary" id="emptyImport">Выбрать игру</button></div></div>
-    <section class="catalog-section">
-      <div class="section-head catalog-heading"><div><span class="eyebrow">ИГРЫ ОТ НЕЗАВИСИМЫХ АВТОРОВ</span><h2>Каталог игр</h2></div><span id="catalogCount" class="catalog-count"></span></div>
-      <p class="catalog-note">Выбирай игру по обложке и описанию. Нажми «Установить» — ROM загрузится прямо в приложение и появится в твоей библиотеке. Установленные игры можно запускать или удалять здесь же.</p>
-      <div class="catalog-filters"><input id="catalogSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск игр"><select id="catalogGenre" aria-label="Жанр"><option value="all">Все жанры</option><option value="Платформер">Платформеры</option><option value="Файтинг">Файтинги</option><option value="Приключение">Приключения</option><option value="Головоломка">Головоломки</option></select><button id="catalogFavorites" class="outline" aria-pressed="false">☆ Избранное</button></div>
-      <div id="catalog" class="catalog-grid"></div>
-    </section>
     <section class="feature-row">
       <article class="feature-card"><span class="feature-icon">◈</span><div><b>Твои игры</b><small>Файлы хранятся на устройстве</small></div></article>
       <article class="feature-card"><span class="feature-icon">⌁</span><div><b>Работает офлайн</b><small>После первой загрузки</small></div></article>
@@ -94,118 +88,11 @@ async function listRoms() {
   library.innerHTML = games.map(game => `<article class="game-card"><div class="game-cover"><span>8</span><b>BIT</b><i>★</i></div><div class="game-info"><strong>${escapeHtml(game.name)}</strong><small>${formatSize(game.size)} · NES</small><div class="game-actions"><button class="primary play-game" data-id="${game.id}">Играть</button><button class="delete-game" data-id="${game.id}" aria-label="Удалить игру">×</button></div></div></article>`).join('');
   library.querySelectorAll('.play-game').forEach(button => button.onclick = () => playGame(button.dataset.id));
   library.querySelectorAll('.delete-game').forEach(button => button.onclick = async () => {
-    await requestResult(store('roms', 'readwrite').delete(button.dataset.id)); await listRoms(); await renderCatalog(); toast('Игра удалена из коллекции');
+    await requestResult(store('roms', 'readwrite').delete(button.dataset.id)); await listRoms();  toast('Игра удалена из коллекции');
   });
 }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-
-const catalogGames = [
-  {
-    id: 'lawn-mower', name: 'Lawn Mower', genre: 'Аркада', players: '1 игрок',
-    description: 'Садись на газонокосилку и приведи в порядок десять участков. Следи за бензином, собирай канистры и объезжай камни с цветами.',
-    author: 'Shiru · 2011', license: 'Public Domain', sizeLabel: '24 КБ',
-    image: 'https://raw.githubusercontent.com/linkingtechnologies/libre-arcade/main/lawn-mower/cover.webp',
-    romUrl: 'https://raw.githubusercontent.com/OpenEmu/OpenEmu-Update/master/Homebrew/NES/Lawn%20Mower/Lawn_Mower.nes',
-    credit: 'Игра и исходный код выпущены автором в общественное достояние.'
-  },
-  {
-    id: 'concentration-room', name: 'Concentration Room', genre: 'Головоломка', players: '1–2 игрока',
-    description: 'Классическая игра на память: открывай карточки, находи одинаковые символы и проходи сюжетный режим или играй вдвоём.',
-    author: 'Damian Yerrick · 2010', license: 'GPL-3.0 + исключение автора', sizeLabel: '24 КБ',
-    image: 'https://raw.githubusercontent.com/retrobrews/nes-games/master/croom.png',
-    romUrl: 'https://raw.githubusercontent.com/retrobrews/nes-games/master/croom.nes',
-    credit: 'Точная опубликованная ROM-версия; автор разрешает распространять точные копии iNES/UNIF.'
-  }
-];
-let catalogShowFavorites = false;
-function getCatalogFavorites() {
-  try { return JSON.parse(localStorage.getItem('dendy-catalog-favorites') || '[]'); } catch { return []; }
-}
-async function getInstalledCatalogIds() {
-  const games = await requestResult(store('roms').getAll());
-  return new Set(games.filter(game => game.catalogId).map(game => game.catalogId));
-}
-async function removeCatalogGame(id) {
-  await requestResult(store('roms', 'readwrite').delete(id));
-  await requestResult(store('saves', 'readwrite').delete(id));
-  await listRoms();
-  await renderCatalog();
-  toast('Игра удалена с устройства');
-}
-async function installCatalogGame(id, button) {
-  const game = catalogGames.find(item => item.id === id);
-  if (!game) return;
-  button.disabled = true;
-  button.textContent = 'Загрузка…';
-  try {
-    const response = await fetch(game.romUrl, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Источник временно недоступен (' + response.status + ')');
-    const buffer = await response.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
-    if (bytes.length < 16 || bytes.length > 64 * 1024 * 1024 ||
-        String.fromCharCode(...bytes.slice(0, 4)) !== 'NES\\x1a') {
-      throw new Error('Источник вернул файл, который не является корректным NES ROM');
-    }
-    const mapper = (bytes[6] >> 4) | (bytes[7] & 0xf0);
-    if (mapper !== 0) throw new Error('Эта игра использует mapper ' + mapper + ', который пока не поддерживается эмулятором');
-    await requestResult(store('roms', 'readwrite').put({
-      id: game.id, catalogId: game.id, name: game.name, size: bytes.length,
-      data: bytes, added: Date.now(), author: game.author, license: game.license
-    }));
-    await listRoms();
-    await renderCatalog();
-    toast(game.name + ' установлена — можно играть!');
-  } catch (error) {
-    button.disabled = false;
-    button.textContent = '↓ Установить';
-    toast(error?.message || 'Не удалось загрузить игру');
-  }
-}
-async function renderCatalog() {
-  const query = ($('#catalogSearch')?.value || '').trim().toLowerCase();
-  const genre = $('#catalogGenre')?.value || 'all';
-  const favorites = getCatalogFavorites();
-  const installed = await getInstalledCatalogIds();
-  const items = catalogGames.filter(game =>
-    (!query || (game.name + ' ' + game.description + ' ' + game.author).toLowerCase().includes(query)) &&
-    (genre === 'all' || game.genre === genre) &&
-    (!catalogShowFavorites || favorites.includes(game.id))
-  );
-  $('#catalogCount').textContent = items.length + ' игры';
-  $('#catalogFavorites').setAttribute('aria-pressed', String(catalogShowFavorites));
-  $('#catalogFavorites').textContent = catalogShowFavorites ? '★ Избранное' : '☆ Избранное';
-  $('#catalog').innerHTML = items.length ? items.map(game => {
-    const favorite = favorites.includes(game.id);
-    const isInstalled = installed.has(game.id);
-    const action = isInstalled
-      ? '<button class="primary catalog-play" data-play="' + game.id + '">▶ Играть</button><button class="catalog-remove" data-remove="' + game.id + '" title="Удалить игру">Удалить</button>'
-      : '<button class="primary catalog-install" data-install="' + game.id + '">↓ Установить</button>';
-    return '<article class="catalog-card">' +
-      '<div class="catalog-cover"><img src="' + game.image + '" alt="Обложка игры ' + escapeHtml(game.name) + '" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'cover-fallback\')"><span class="cover-fallback-title">' + escapeHtml(game.name) + '</span><span class="cover-system">DENDY · NES</span></div>' +
-      '<div class="catalog-info"><div class="catalog-meta"><span>' + escapeHtml(game.genre) + '</span><span>' + escapeHtml(game.players) + '</span></div>' +
-      '<strong>' + escapeHtml(game.name) + '</strong><p>' + escapeHtml(game.description) + '</p>' +
-      '<small class="catalog-author">Автор: ' + escapeHtml(game.author) + '</small>' +
-      '<div class="catalog-license">' + escapeHtml(game.license) + ' · ' + escapeHtml(game.sizeLabel) + '</div>' +
-      '<div class="catalog-actions">' + action + '<button class="catalog-fav" data-fav="' + game.id + '" aria-label="В избранное">' + (favorite ? '★' : '☆') + '</button></div>' +
-      (isInstalled ? '<small class="installed-note">✓ Установлена на устройстве</small>' : '<small class="installed-note">' + escapeHtml(game.credit) + '</small>') +
-      '</div></article>';
-  }).join('') : '<div class="empty-state catalog-empty"><strong>Ничего не найдено</strong><p>Попробуй другой запрос или отключи фильтр избранного.</p></div>';
-  $('#catalog').querySelectorAll('[data-install]').forEach(button => button.onclick = () => installCatalogGame(button.dataset.install, button));
-  $('#catalog').querySelectorAll('[data-play]').forEach(button => button.onclick = () => playGame(button.dataset.play));
-  $('#catalog').querySelectorAll('[data-remove]').forEach(button => button.onclick = () => removeCatalogGame(button.dataset.remove));
-  $('#catalog').querySelectorAll('[data-fav]').forEach(button => button.onclick = () => {
-    const id = button.dataset.fav;
-    const next = getCatalogFavorites();
-    const index = next.indexOf(id);
-    if (index >= 0) next.splice(index, 1); else next.push(id);
-    localStorage.setItem('dendy-catalog-favorites', JSON.stringify(next));
-    renderCatalog();
-  });
-}
-$('#catalogSearch').addEventListener('input', () => renderCatalog());
-$('#catalogGenre').addEventListener('change', () => renderCatalog());
-$('#catalogFavorites').onclick = () => { catalogShowFavorites = !catalogShowFavorites; renderCatalog(); };
 
 
 $('#importBtn').onclick = () => $('#romInput').click();
@@ -389,6 +276,6 @@ updateSW = registerSW({
 async function initialize() {
   db = await openDB();
   await listRoms();
-  await renderCatalog();
+  
 }
 initialize().catch(error => toast('Не удалось открыть библиотеку: ' + (error?.message || 'ошибка хранилища')));
