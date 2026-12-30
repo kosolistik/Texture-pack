@@ -14,15 +14,14 @@ test('PWA update prompt remains wired', () => {
   assert.match(source, /updateSW\(true\)/);
 });
 
-test('catalog has illustrated legal homebrew entries with in-app install and removal', () => {
-  assert.match(source, /id: 'lawn-mower'/);
-  assert.match(source, /id: 'concentration-room'/);
-  assert.match(source, /catalog-cover/);
-  assert.match(source, /installCatalogGame/);
-  assert.match(source, /removeCatalogGame/);
-  assert.match(source, /game\.license/);
-  assert.match(source, /fetch\(game\.romUrl/);
-  assert.doesNotMatch(source, /window\.open\(game\.url/);
+test('the app uses a personal ROM library only, with no built-in game catalog', () => {
+  assert.doesNotMatch(source, /catalog-section|catalogGames|renderCatalog|romUrl|catalogSearch|catalogGenre/);
+  assert.match(source, /id="importBtn"/);
+  assert.match(source, /id="romInput" type="file" accept=".nes,.zip/);
+  assert.match(source, /class="play-game"/);
+  assert.match(source, /class="delete-game"/);
+  assert.doesNotMatch(source, /https?:\\/\\//);
+  assert.doesNotMatch(source, /window\\.open/);
 });
 test('ROM import validates iNES header before storing a game', () => {
   assert.match(source, /NES\\x1a/);
